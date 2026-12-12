@@ -1,0 +1,45 @@
+name: Build Minecraft Mod (1.16.5)
+
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+
+      - name: Configurar Gradle 7.3.3
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "7.3.3"
+
+      - name: Compilar mod (.jar)
+        run: |
+          GRADLE_FILE=$(find . -maxdepth 4 -name "build.gradle" | head -n 1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "Erro: nenhum arquivo build.gradle encontrado no repositorio."
+            ls -la
+            exit 1
+          fi
+          MOD_DIR=$(dirname "$GRADLE_FILE")
+          echo "Compilando dentro da pasta: $MOD_DIR"
+          cd "$MOD_DIR"
+          gradle build --no-daemon
+
+      - name: Guardar .jar para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghoulmod-jar
+          path: "**/build/libs/*.jar"
+          if-no-files-found: error
+          
